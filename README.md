@@ -53,6 +53,27 @@ Les éditions de fichiers et les commandes shell occupent beaucoup de place dans
 
 Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet de chaque appel. Les appels que Claude Code range déjà dans ses propres lignes repliées (lectures, recherches) ne sont pas touchés.
 
+### Options
+
+Une option, désactivée par défaut : garder visibles les dernières lignes de la sortie d'une commande repliée, pour lire le verdict (résultat des tests, total) sans tout déplier.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `finSortie` | booléen | `false` | Affiche sous `⎿  Sortie repliée : …` les dernières lignes non vides de la sortie (de l'erreur si la sortie est vide), en texte atténué, coupées à 160 caractères. Pour un groupe de commandes : la fin de la dernière commande. |
+| `finSortieLignes` | nombre, de 1 à 5 | `3` | Nombre de lignes affichées. Un nombre hors bornes est ramené dans ces bornes (0 ou moins donne 1, 9 donne 5, 2.5 donne 2). Une valeur non numérique est refusée par Claude Code : à l'enregistrement par `claude plugin configure`, et au chargement si elle est écrite à la main dans `settings.json` (le mod ne se charge alors pas). |
+
+Réglage : dans Claude Code, `/plugin configure diff-replie@claude-code-mods` (commande indiquée par `claude plugin install`). En ligne de commande, `claude plugin configure diff-replie@claude-code-mods` montre les options et celles qui ne sont pas réglées ; `--values-stdin` en enregistre (objet JSON de chaînes sur une ligne, converties selon le type de l'option ; redémarrer Claude Code pour l'appliquer) :
+
+```sh
+echo '{"finSortie": "true", "finSortieLignes": "3"}' | claude plugin configure diff-replie@claude-code-mods --values-stdin
+```
+
+Ou directement dans `pluginConfigs` de `settings.json`, avec des valeurs typées (booléen, nombre) :
+
+```json
+{ "pluginConfigs": { "diff-replie@claude-code-mods": { "options": { "finSortie": true, "finSortieLignes": 3 } } } }
+```
+
 ### diff-replie ou `/focus` ?
 
 `/focus` (natif) n'affiche que la dernière demande, une ligne de résumé des appels d'outils et la réponse finale. Dans le terminal, il exige le plein écran et cache les messages intermédiaires de Claude. diff-replie apporte autre chose :
