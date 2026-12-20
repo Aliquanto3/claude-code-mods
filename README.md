@@ -48,17 +48,18 @@ Les éditions de fichiers et les commandes shell occupent beaucoup de place dans
 - **Commande (Bash, PowerShell)** : la ligne d'appel montre la description de la commande, et la sortie devient `⎿  Sortie repliée : 12 lignes de sortie`.
 - **Appels consécutifs du même type**, sans texte entre eux : une seule ligne, par exemple `● 3 commandes shell : Lister le dossier · Compter les lignes · Nettoyer`.
 - **Erreurs** : un appel en échec reste affiché en entier.
-- **`/details`** : déplie tout, puis replie tout au second appel.
+- **`/details`** : déplie tout, puis replie tout au second appel. `/details edits` ne bascule que les diffs, `/details shell` que les sorties de commandes (la casse et les espaces autour ne comptent pas ; synonymes : `diffs`, `éditions`, `commandes`, `sorties`). Un autre argument ne change rien et affiche l'aide.
 - **Plein écran** (`/tui fullscreen`) : les boutons « Voir le diff », « Voir la sortie » et « Voir le détail » déplient un appel ou un groupe d'un clic. En affichage normal, le terminal ne transmet pas les clics : la ligne d'une édition dit `/details ou /diff pour voir`, celle d'une commande `/details pour déplier`.
 
 Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet de chaque appel. Les appels que Claude Code range déjà dans ses propres lignes repliées (lectures, recherches) ne sont pas touchés.
 
 ### Options
 
-Une option, désactivée par défaut : garder visibles les dernières lignes de la sortie d'une commande repliée, pour lire le verdict (résultat des tests, total) sans tout déplier.
+Trois options. `replier` choisit ce que le mod replie ; `finSortie` et `finSortieLignes`, désactivées par défaut, gardent visibles les dernières lignes de la sortie d'une commande repliée, pour lire le verdict (résultat des tests, total) sans tout déplier.
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
+| `replier` | `tout` ou `diffs` | `tout` | `tout` replie les diffs et les sorties de commandes. `diffs` ne replie que les diffs : les commandes shell ne sont ni repliées ni regroupées, leur affichage est celui de Claude Code sans le mod, et `finSortie` n'a alors pas d'effet ; `/details shell` répond `Les sorties de commandes ne sont pas repliées (option replier : diffs).` sans rien changer. Une valeur hors de cette liste compte comme `tout` (vérifié avec le harnais de test de Claude Code, pas par `settings.json`). Avec `diffs`, `/details` seul répond `Diffs dépliés.` / `Diffs repliés.` |
 | `finSortie` | booléen | `false` | Affiche sous `⎿  Sortie repliée : …` les dernières lignes non vides de la sortie (de l'erreur si la sortie est vide), en texte atténué, coupées à 160 caractères. Pour un groupe de commandes : la fin de la dernière commande. |
 | `finSortieLignes` | nombre, de 1 à 5 | `3` | Nombre de lignes affichées. Un nombre hors bornes est ramené dans ces bornes (0 ou moins donne 1, 9 donne 5, 2.5 donne 2). Une valeur non numérique est refusée par Claude Code : à l'enregistrement par `claude plugin configure`, et au chargement si elle est écrite à la main dans `settings.json` (le mod ne se charge alors pas). |
 

@@ -307,3 +307,118 @@ test('finSortie: un groupe replié montre la fin de la dernière commande seulem
   expect(await leader.find({ text: 'fin-un' })).toBeUndefined()
   expect(await leader.find({ text: 'premier' })).toBeUndefined()
 })
+
+// /details par type d'appel et option replier.
+const runDetails = ($: any, args: string) =>
+  $.command.run({ command: 'details', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
+const mountDiff = ($: any) => mountResult($, { tool_use_id: 'toolu_pe', tool: 'Edit', output: editOutput })
+const mountSortie = ($: any) => mountResult($, { tool_use_id: 'toolu_ps', tool: 'Bash', output: { stdout: 'a\nb', stderr: '', interrupted: false } })
+
+test('/details edits puis /details shell, puis /details replie tout', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  const diff = await mountDiff($)
+  const sortie = await mountSortie($)
+  expect(await diff.find({ key: 'voir' })).toBeDefined()
+  expect(await sortie.find({ key: 'voir' })).toBeDefined()
+  expect(await runDetails($, 'edits')).toEqual({ text: 'Diffs dépliés.' })
+  expect(await diff.find({ key: 'voir' })).toBeUndefined()
+  expect(await diff.find({ text: 'rendu du moteur' })).toBeDefined()
+  expect(await sortie.find({ key: 'voir' })).toBeDefined()
+  expect(await runDetails($, 'shell')).toEqual({ text: 'Sorties de commandes dépliées.' })
+  expect(await sortie.find({ text: 'rendu du moteur' })).toBeDefined()
+  expect(await runDetails($, '')).toEqual({ text: 'Diffs et sorties repliés.' })
+  expect(await diff.find({ key: 'voir' })).toBeDefined()
+  expect(await sortie.find({ key: 'voir' })).toBeDefined()
+})
+
+test('/details sans argument avec un seul type déplié : tout déplier', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  const sortie = await mountSortie($)
+  await runDetails($, 'shell')
+  expect(await runDetails($, '')).toEqual({ text: 'Diffs et sorties dépliés.' })
+  expect(await sortie.find({ text: 'rendu du moteur' })).toBeDefined()
+})
+
+test('/details : casse, espaces, synonymes et bascule du même type', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  const diff = await mountDiff($)
+  expect(await runDetails($, ' EDITS ')).toEqual({ text: 'Diffs dépliés.' })
+  expect(await diff.find({ key: 'voir' })).toBeUndefined()
+  expect(await runDetails($, 'Éditions')).toEqual({ text: 'Diffs repliés.' })
+  expect(await diff.find({ key: 'voir' })).toBeDefined()
+  // Forme décomposée (e + accent combinant), telle que certains terminaux la transmettent.
+  expect(await runDetails($, 'e\u0301ditions')).toEqual({ text: 'Diffs dépliés.' })
+  expect(await runDetails($, 'éditions')).toEqual({ text: 'Diffs repliés.' })
+  for (const synonym of ['diffs', 'editions']) await runDetails($, synonym)
+  expect(await diff.find({ key: 'voir' })).toBeDefined()
+  expect(await runDetails($, 'Commandes')).toEqual({ text: 'Sorties de commandes dépliées.' })
+  expect(await runDetails($, 'sorties')).toEqual({ text: 'Sorties de commandes repliées.' })
+})
+
+test('/details foo : aucun changement et message d\'argument inconnu', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  const diff = await mountDiff($)
+  const sortie = await mountSortie($)
+  expect(await runDetails($, ' foo ')).toEqual({ text: 'Argument inconnu : foo. Utilisez /details, /details edits ou /details shell.' })
+  expect(await diff.find({ key: 'voir' })).toBeDefined()
+  expect(await sortie.find({ key: 'voir' })).toBeDefined()
+})
+
+test('/details edits dans un groupe : les éditions suivent leur type, les commandes restent repliées', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
+  on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
+  for (const id of ['toolu_k1', 'toolu_k2']) await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}` })
+  const leader = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'desktop',
+    component: 'ToolUse',
+    props: { tool_use_id: 'toolu_k1', tool: 'Bash', input: { command: 'echo toolu_k1' }, isRunning: false, isErrored: false, isInterrupted: false },
+  })
+  await runDetails($, 'edits')
+  expect(await leader.find({ text: '2 commandes shell' })).toBeDefined()
+  await runDetails($, 'shell')
+  expect(await leader.find({ text: '2 commandes shell' })).toBeUndefined()
+  expect(await leader.find({ text: 'ligne du moteur' })).toBeDefined()
+})
+
+test('l\'état de /details est remis à zéro par session', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  on('session.end', ($, e) => ({ sessionId: e.sessionId }))
+  await runDetails($, 'edits')
+  await $.session.end({ reason: 'clear', sessionId: 'ancienne', resume: { id: 'nouvelle' } })
+  expect(await (await mountDiff($)).find({ key: 'voir' })).toBeDefined()
+})
+
+test('replier: diffs, une commande Bash n\'est ni repliée ni regroupée, une édition reste repliée', { options: { replier: 'diffs' } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
+  for (const id of ['toolu_r1', 'toolu_r2']) await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}` })
+  const use = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'desktop',
+    component: 'ToolUse',
+    props: { tool_use_id: 'toolu_r1', tool: 'Bash', input: { command: 'echo toolu_r1' }, isRunning: false, isErrored: false, isInterrupted: false },
+  })
+  expect(await use.find({ text: '2 commandes shell' })).toBeUndefined()
+  expect(await use.find({ text: 'rendu du moteur' })).toBeDefined()
+  const sortie = await mountSortie($)
+  expect(await sortie.find({ key: 'voir' })).toBeUndefined()
+  expect(await sortie.find({ text: 'rendu du moteur' })).toBeDefined()
+  expect(await (await mountDiff($)).find({ key: 'voir' })).toBeDefined()
+})
+
+test('replier: diffs, /details shell ne change rien et /details bascule les diffs seuls', { options: { replier: 'diffs' } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  const diff = await mountDiff($)
+  expect(await runDetails($, 'shell')).toEqual({ text: 'Les sorties de commandes ne sont pas repliées (option replier : diffs).' })
+  expect(await runDetails($, '')).toEqual({ text: 'Diffs dépliés.' })
+  expect(await diff.find({ key: 'voir' })).toBeUndefined()
+  expect(await runDetails($, '')).toEqual({ text: 'Diffs repliés.' })
+  expect(await diff.find({ key: 'voir' })).toBeDefined()
+})
+
+test('replier: valeur hors liste, le mod se charge et replie tout', { options: { replier: 'xyz' } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
+  expect(await (await mountSortie($)).find({ key: 'voir' })).toBeDefined()
+  expect(await (await mountDiff($)).find({ key: 'voir' })).toBeDefined()
+})
