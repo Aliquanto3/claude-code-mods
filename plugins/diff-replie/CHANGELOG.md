@@ -9,7 +9,7 @@
 - Types alignés sur Claude Code 2.1.353 : garde de typage dans `detach` (aucun changement de
   comportement) et entrées de test conformes (`origin`, `presentation`, `resume`, résultat d'outil).
 - Hors plein écran, la ligne repliée d'une édition (seule ou en groupe) dit « · /details ou /diff pour voir »
-  (le volet `/diff` est le mod d'Anthropic) ; les commandes shell gardent « · /details pour déplier ».
+  (`/diff` est le mod d'Anthropic, boîte de dialogue hors plein écran) ; les commandes shell gardent « · /details pour déplier ».
 - README : section « diff-replie ou `/focus` ? ».
 - Icône du mod (`.claude-plugin/icon.png`, 512 x 512).
 

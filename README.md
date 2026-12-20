@@ -51,7 +51,7 @@ Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet 
 - l'affichage normal est gardé, sans plein écran ;
 - les appels consécutifs du même type sont regroupés sur une ligne.
 
-Pour relire un diff replié dans un volet, `/diff` vient du mod `diff` d'Anthropic ([source](https://github.com/anthropics/claude-code/tree/main/mods)) : les deux se complètent.
+Pour relire un diff replié, `/diff` vient du mod `diff` d'Anthropic ([source](https://github.com/anthropics/claude-code/tree/main/mods)) : volet à côté de la conversation en plein écran, boîte de dialogue en affichage normal. Les deux se complètent.
 
 ## Licence
 
