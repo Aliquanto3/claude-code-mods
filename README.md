@@ -65,13 +65,15 @@ Pour relire un diff replié, `/diff` vient du mod `diff` d'Anthropic ([source](h
 
 ### Ce que le mod touche
 
-Voici les points d'accroche de Claude Code qu'il utilise (`hooks:`) et les fonctions de Claude Code qu'il appelle (`calls:`), tels que les affiche `claude plugin validate plugins/diff-replie` :
+Voici les points d'accroche de Claude Code qu'il utilise (`hooks:`) et les fonctions de Claude Code qu'il appelle (`calls:`), d'après un extrait de la sortie de `claude plugin validate plugins/diff-replie` :
 
 ```
 hooks: session.start, session.end, command.run{command=details}, turn.start, turn.step, tool.call, ui.render{component=ToolGroup}, ui.render{component=ToolUse}, ui.render{component=ToolResult}
 calls: $.clock.after, $.command.register, $.ui.invalidate, $.ui.resolve
 spelled at $.command.register: details
 ```
+
+La sortie complète note aussi deux points d'accroche bloquants sans `.catch` (`command.run{command=details}` et `tool.call`) et des types qui ne déclarent rien sur `$` ; ce sont des remarques, la validation passe (`✔ Validation passed`, y compris avec `--strict` en CI).
 
 Le mod n'écrit aucun fichier et ne fait aucun appel réseau : il ne change que l'affichage.
 
