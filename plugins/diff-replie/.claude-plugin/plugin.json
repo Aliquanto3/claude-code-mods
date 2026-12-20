@@ -2,7 +2,26 @@
   "name": "diff-replie",
   "version": "1.0.1",
   "description": "Replie les diffs d'Edit et Write et la sortie des commandes shell en une ligne, regroupe les appels consécutifs du même type, et /details déplie tout",
-  "author": { "name": "Aliquanto3", "url": "https://github.com/Aliquanto3" },
+  "author": {
+    "name": "Aliquanto3",
+    "url": "https://github.com/Aliquanto3"
+  },
   "homepage": "https://github.com/Aliquanto3/claude-code-mods",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "userConfig": {
+    "finSortie": {
+      "type": "boolean",
+      "title": "Fin de sortie shell",
+      "description": "Afficher les dernières lignes de la sortie shell repliée",
+      "default": false
+    },
+    "finSortieLignes": {
+      "type": "number",
+      "title": "Lignes de fin affichées",
+      "description": "Nombre de lignes de fin de sortie affichées (de 1 à 5)",
+      "default": 3,
+      "min": 1,
+      "max": 5
+    }
+  }
 }

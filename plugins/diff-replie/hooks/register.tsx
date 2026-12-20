@@ -72,6 +72,23 @@ export const summarizeShell = (output: ShellOutput) => {
   return `Sortie repliée : ${parts.join(', ')}`
 }
 
+const TAIL_MAX = 5
+const TAIL_WIDTH = 160
+
+// Nombre de lignes de fin demandé, ramené dans [1, 5] (défaut 3 si la valeur n'est pas un nombre).
+export const clampTail = (value: unknown) => {
+  const n = typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : 3
+  return Math.min(TAIL_MAX, Math.max(1, n))
+}
+
+// Dernières lignes non vides de la sortie (stdout, sinon stderr), coupées à 160 caractères.
+export const tailLines = (output: ShellOutput, count: number) => {
+  const nonEmpty = (text = '') => text.split('\n').map(l => l.trimEnd()).filter(l => l.trim() !== '')
+  const lines = nonEmpty(output.stdout)
+  const source = lines.length > 0 ? lines : nonEmpty(output.stderr)
+  return source.slice(-count).map(l => (l.length > TAIL_WIDTH ? `${l.slice(0, TAIL_WIDTH - 1)}…` : l))
+}
+
 export const groupTitle = (kind: Kind, count: number) =>
   kind === 'shell' ? `${count} commandes shell` : `${count} modifications de fichiers`
 
@@ -101,7 +118,9 @@ function detach(gone: string[]): Record<string, string | null> {
   return moved
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // Option : garder visibles les dernières lignes de la sortie shell repliée (désactivée par défaut).
+  const tailCount = options?.finSortie === true ? clampTail(options.finSortieLignes) : 0
   // Suivi des appels consécutifs : même type, sans texte du modèle entre eux.
   let current: { leader: string; kind: Kind } | null = null
   let textSinceLastCall = false
@@ -170,7 +189,8 @@ export const register: Register = on => {
     const isError = Boolean((answer as { isError?: boolean }).isError)
     const output = (answer as { result?: unknown }).result as EditOutput | undefined
     const label = kind === 'edit' && output && !isError ? editStats(e.tool, output) : pending
-    summaries[id] = { label: isError ? `${label} (échec)` : label, isError }
+    const tail = kind === 'shell' && tailCount > 0 && output && !isError ? tailLines(output as ShellOutput, tailCount) : undefined
+    summaries[id] = { label: isError ? `${label} (échec)` : label, isError, ...(tail && tail.length > 0 ? { tail } : {}) }
     $.ui.invalidate('ui.render')
     return answer
   })
@@ -220,7 +240,8 @@ export const register: Register = on => {
       }
       const labels = ids.map(x => summaries[x]?.label ?? '…')
       const errors = ids.filter(x => summaries[x]?.isError).length
-      return (
+      const tail = kind === 'shell' && tailCount > 0 ? (summaries[ids[ids.length - 1] ?? '']?.tail ?? []) : []
+      const line = (
         <Box marginTop={1}>
           <Text>
             {'● '}
@@ -229,6 +250,18 @@ export const register: Register = on => {
             <Text dimColor> : {labels.join(' · ')}{canPress(e) ? ' ' : hintOf(kind)}</Text>
           </Text>
           {canPress(e) ? <Button key="voir-groupe" label="Voir le détail" onPress={toggle} /> : null}
+        </Box>
+      )
+      if (tail.length === 0) return line
+      return (
+        <Box flexDirection="column">
+          {line}
+          {tail.map((l, i) => (
+            <Text key={`fin-${i}`} dimColor>
+              {'  '}
+              {l}
+            </Text>
+          ))}
         </Box>
       )
     }
@@ -268,7 +301,8 @@ export const register: Register = on => {
     }
 
     const summary = kind === 'edit' ? summarizeEdit(tool, output) : summarizeShell(output)
-    return (
+    const tail = kind === 'shell' && tailCount > 0 ? tailLines(output, tailCount) : []
+    const line = (
       <Box>
         <Text dimColor>
           {'  ⎿  '}
@@ -285,6 +319,18 @@ export const register: Register = on => {
             }}
           />
         ) : null}
+      </Box>
+    )
+    if (tail.length === 0) return line
+    return (
+      <Box flexDirection="column">
+        {line}
+        {tail.map((l, i) => (
+          <Text key={`fin-${i}`} dimColor>
+            {'     '}
+            {l}
+          </Text>
+        ))}
       </Box>
     )
   })

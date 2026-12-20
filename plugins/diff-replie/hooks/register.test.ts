@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { summarizeEdit, summarizeShell } from './register'
+import { clampTail, summarizeEdit, summarizeShell, tailLines } from './register'
 
 const editOutput = {
   filePath: 'C:/depot/docs/epics.md',
@@ -210,4 +210,69 @@ test('une nouvelle session repart repliée et sans groupes (/clear, /resume)', a
   })
   expect(await use.find({ text: '2 commandes shell' })).toBeUndefined()
   expect(await use.find({ text: 'ligne du moteur' })).toBeDefined()
+})
+
+// Option « fin de sortie » : lignes de fin sous la ligne repliée.
+const longOutput = { stdout: 'l1\nl2\n..\n\n2 passed in 0.01s\n', stderr: '', interrupted: false }
+const mountResult = ($: any, props: Record<string, unknown>) =>
+  $.ui.mount({ plugin: 'diff-replie', surface: 'desktop', component: 'ToolResult', props: { isErrored: false, ...props } })
+
+test('par défaut, aucune ligne de fin sous la ligne repliée', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_d', tool: 'Bash', output: longOutput })
+  expect(await ui.find({ text: 'Sortie repliée : 5 lignes de sortie' })).toBeDefined()
+  expect(await ui.find({ text: '2 passed in 0.01s' })).toBeUndefined()
+})
+
+test('finSortie: les 3 dernières lignes non vides, dans l\'ordre', { options: { finSortie: true, finSortieLignes: 3 } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_t', tool: 'Bash', output: longOutput })
+  expect(await ui.find({ text: 'Sortie repliée : 5 lignes de sortie' })).toBeDefined()
+  expect(await ui.find({ text: 'l1' })).toBeUndefined()
+  for (const t of ['l2', '..', '2 passed in 0.01s']) expect(await ui.find({ text: t })).toBeDefined()
+})
+
+test('finSortie: stderr si stdout est vide, lignes coupées à 160 caractères', { options: { finSortie: true } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_e', tool: 'Bash', output: { stdout: '', stderr: `${'x'.repeat(200)}\nfin`, interrupted: false } })
+  expect(await ui.find({ text: 'fin' })).toBeDefined()
+  expect(await ui.find({ text: `${'x'.repeat(159)}…` })).toBeDefined()
+  expect(await ui.find({ text: 'x'.repeat(160) })).toBeUndefined()
+})
+
+test('finSortie: sortie vide, rien de plus', { options: { finSortie: true } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_v', tool: 'Bash', output: { stdout: '\n', stderr: '', interrupted: false } })
+  expect(await ui.find({ text: 'Sortie repliée : aucune sortie' })).toBeDefined()
+})
+
+test('finSortieLignes hors bornes: ramené dans [1, 5] (le moteur refuse déjà 9 dans le réglage)', () => {
+  expect([clampTail(9), clampTail(0), clampTail(3), clampTail(2.7), clampTail('x')]).toEqual([5, 1, 3, 2, 3])
+  expect(tailLines({ stdout: 'a1\na2\na3\na4\na5\na6\na7\n' }, clampTail(9))).toEqual(['a3', 'a4', 'a5', 'a6', 'a7'])
+})
+
+test('finSortie: appel déplié, sortie complète sans lignes de fin en double', { options: { finSortie: true } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_x1', tool: 'Bash', output: longOutput })
+  await ui.press({ key: 'voir' })
+  expect(await ui.find({ text: 'sortie du moteur' })).toBeDefined()
+  expect(await ui.find({ text: '2 passed in 0.01s' })).toBeUndefined()
+})
+
+test('finSortie: un groupe replié montre la fin de la dernière commande seulement', { options: { finSortie: true, finSortieLignes: 2 } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
+  const outputs: Record<string, string> = { toolu_f1: 'premier\nfin-un', toolu_f2: 'deux\nfin-deux' }
+  on('tool.call', (_$, e) => ({ result: { stdout: outputs[e.tool_use_id ?? ''], stderr: '', interrupted: false } }))
+  for (const id of ['toolu_f1', 'toolu_f2']) await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}` })
+  const leader = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'desktop',
+    component: 'ToolUse',
+    props: { tool_use_id: 'toolu_f1', tool: 'Bash', input: { command: 'echo toolu_f1' }, isRunning: false, isErrored: false, isInterrupted: false },
+  })
+  expect(await leader.find({ text: '2 commandes shell' })).toBeDefined()
+  expect(await leader.find({ text: 'fin-deux' })).toBeDefined()
+  expect(await leader.find({ text: 'deux' })).toBeDefined()
+  expect(await leader.find({ text: 'fin-un' })).toBeUndefined()
+  expect(await leader.find({ text: 'premier' })).toBeUndefined()
 })

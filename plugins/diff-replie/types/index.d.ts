@@ -4,5 +4,5 @@ export type Expanded = string[]
 export type Runs = Record<string, string[]>
 /** Appel → id du premier appel de son groupe. */
 export type LeaderOf = Record<string, string>
-/** Appel → sa ligne de synthèse (« epics.md (+2 −1) », description de la commande). */
-export type Summaries = Record<string, { label: string; isError: boolean }>
+/** Appel → sa ligne de synthèse (« epics.md (+2 −1) », description de la commande) ; `tail` : dernières lignes de sortie d'une commande (option). */
+export type Summaries = Record<string, { label: string; isError: boolean; tail?: string[] }>

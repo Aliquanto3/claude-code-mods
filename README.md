@@ -53,6 +53,21 @@ Les éditions de fichiers et les commandes shell occupent beaucoup de place dans
 
 Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet de chaque appel. Les appels que Claude Code range déjà dans ses propres lignes repliées (lectures, recherches) ne sont pas touchés.
 
+### Options
+
+Une option, désactivée par défaut : garder visibles les dernières lignes de la sortie d'une commande repliée, pour lire le verdict (résultat des tests, total) sans tout déplier.
+
+| Champ | Type | Défaut | Rôle |
+|---|---|---|---|
+| `finSortie` | booléen | `false` | Affiche sous `⎿  Sortie repliée : …` les dernières lignes non vides de la sortie (de l'erreur si la sortie est vide), en texte atténué, coupées à 160 caractères. Pour un groupe de commandes : la fin de la dernière commande. |
+| `finSortieLignes` | nombre, de 1 à 5 | `3` | Nombre de lignes affichées. |
+
+Réglage : `/plugin`, ouvrir diff-replie et modifier les champs (le menu de configuration recharge le mod), ou installer le mod, qui propose l'écran de réglage. En ligne de commande, `pluginConfigs` de `settings.json` :
+
+```json
+{ "pluginConfigs": { "diff-replie@claude-code-mods": { "options": { "finSortie": true, "finSortieLignes": 3 } } } }
+```
+
 ### diff-replie ou `/focus` ?
 
 `/focus` (natif) n'affiche que la dernière demande, une ligne de résumé des appels d'outils et la réponse finale. Dans le terminal, il exige le plein écran et cache les messages intermédiaires de Claude. diff-replie apporte autre chose :
