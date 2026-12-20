@@ -264,7 +264,7 @@ test('finSortieLignes: 0 dans les réglages, ramené à 1 ligne', { options: { f
 })
 
 test('finSortieLignes: valeur non entière ou non numérique', () => {
-  expect([clampTail(2.7), clampTail('x'), clampTail(Number.NaN), clampTail(undefined)]).toEqual([2, 3, 3, 3])
+  expect([clampTail(2.7), clampTail(-1), clampTail('x'), clampTail(Number.NaN), clampTail(undefined)]).toEqual([2, 1, 3, 3, 3])
 })
 
 test('finSortie: sortie en CRLF (PowerShell sous Windows), sans retour chariot résiduel', { options: { finSortie: true, finSortieLignes: 2 } }, async ($, on) => {

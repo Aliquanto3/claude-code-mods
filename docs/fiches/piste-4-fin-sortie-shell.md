@@ -46,3 +46,9 @@ commande de réglage), `CHANGELOG.md` (Non publié).
 - Nit · low · second avis 4 · corrigé : coupe à 160 par point de code (`Array.from`), test emoji.
 - Nit · info · second avis 5 · corrigé : test de sortie CRLF (PowerShell).
 - Complexité : 0 constat (`tailLines` linéaire sur la sortie d'un appel, une fois par résultat).
+
+### Passe 2 (2026-12-20, SHA revu 005e072, CI absente : contrôle local validate --strict et plugin test sur 2.1.353)
+- Correctifs de la passe 1 vérifiés : tests 9 et 0 passent par `test(..., { options })` et chargent le mod ; -1 (1 ligne) et 2.5 (2 lignes) vérifiés par le moteur (tests temporaires) ; coupe par point de code et CRLF testés ; option absente : rendu inchangé (test existant).
+- Important · medium · reviewer · corrigé : le README promettait « non numérique donne 3 ». Faux : le moteur refuse une chaîne dans `settings.json` (« must be a number », mod non chargé) et `claude plugin configure --values-stdin` refuse `"x"` à l'enregistrement (vérifié dans un `CLAUDE_CONFIG_DIR` isolé). README corrigé ; `--values-stdin` convertit `"true"`/`"4"` en booléen/nombre (vérifié). `clampTail(-1)` ajouté au test.
+- Nit · info · reviewer · corrigé : chemin « `/plugin`, ouvrir diff-replie… » non vérifié, remplacé par `/plugin configure diff-replie@claude-code-mods`, commande affichée par `claude plugin install` sur 2.1.353 ; « installer le mod propose l'écran de réglage » retiré (non vérifié).
+- Complexité : 0 constat.
