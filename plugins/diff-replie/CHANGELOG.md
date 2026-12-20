@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Doc : captures avant/après et section « Ce que le mod touche » (sortie de `claude plugin validate`) dans le README.
 - Prérequis : Claude Code 2.1.287 ou plus récent. Les mods y sont actifs par défaut et
   `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` est ignorée ; le README ne la mentionne plus.
 - CI : `claude plugin validate --strict` et `claude plugin test` tournent sur Claude Code 2.1.353,
