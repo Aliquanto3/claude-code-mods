@@ -159,12 +159,13 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: COMMAND }, ($, e) => {
-    const arg = (e.args ?? '').trim().toLowerCase()
+    const arg = (e.args ?? '').normalize('NFC').trim().toLowerCase()
     if (arg === '') {
       const open = !(showEdits && (showShell || !foldsShell))
       showEdits = open
       if (foldsShell) showShell = open
       $.ui.invalidate('ui.render')
+      if (!foldsShell) return { text: open ? 'Diffs dépliés.' : 'Diffs repliés.' }
       return { text: open ? 'Diffs et sorties dépliés.' : 'Diffs et sorties repliés.' }
     }
     if (EDIT_ARGS.includes(arg)) {

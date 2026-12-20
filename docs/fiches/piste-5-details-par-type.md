@@ -37,3 +37,15 @@ une valeur inconnue lue dans `options` vaut `tout`.
 ## Fichiers
 `plugins/diff-replie/.claude-plugin/plugin.json`, `hooks/register.tsx`, `hooks/register.test.ts`,
 `README.md` (puce `/details` et section Options), `CHANGELOG.md` (Non publié).
+
+## Revue
+
+### Passe 1 (2026-12-20, SHA revu 9c19736, CI absente)
+Base origin/main 088da9c à jour, pas de rebase. Contrôle rapide (validate --strict, plugin test : 37 tests) vert.
+- Important · low · second avis 1 · corrigé : avec `replier=diffs`, `/details` seul répondait `Diffs et sorties dépliés.` ; répond désormais `Diffs dépliés.` / `Diffs repliés.` (décision de l'orchestrateur), test réaligné, README.
+- Nit · low · second avis 2 · rejeté : `/details edits shell` donne « Argument inconnu » ; conforme à la fiche (un seul argument) et au README.
+- Nit · low · second avis 3 · corrigé : argument normalisé en NFC avant comparaison (`e` + accent combinant reconnu), test ajouté.
+- Nit · low · second avis 4 · corrigé : README « (testée) » reformulé « vérifié avec le harnais de test de Claude Code, pas par `settings.json` ».
+- Nit · low · second avis 5 · rejeté : `foldsShell` est lu à `register()` ; un rechargement réévalue le module (variables remises à zéro) et `session.start` appelle `resetState()` ; un `showShell` resté vrai est sans effet quand le shell n'est pas replié.
+- Nit · low · second avis 6 · reporté : valeur non-chaîne de `replier` dans `settings.json` non essayée dans un `CLAUDE_CONFIG_DIR` isolé ; le code la traite comme `tout` (`!== 'diffs'`). À vérifier : écrire `"replier": 1` à la main puis `claude plugin details diff-replie`.
+- Complexité : 0 constat (listes d'arguments fixes, aucun parcours ajouté par événement).

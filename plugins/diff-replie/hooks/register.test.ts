@@ -346,6 +346,9 @@ test('/details : casse, espaces, synonymes et bascule du même type', async ($, 
   expect(await diff.find({ key: 'voir' })).toBeUndefined()
   expect(await runDetails($, 'Éditions')).toEqual({ text: 'Diffs repliés.' })
   expect(await diff.find({ key: 'voir' })).toBeDefined()
+  // Forme décomposée (e + accent combinant), telle que certains terminaux la transmettent.
+  expect(await runDetails($, 'e\u0301ditions')).toEqual({ text: 'Diffs dépliés.' })
+  expect(await runDetails($, 'éditions')).toEqual({ text: 'Diffs repliés.' })
   for (const synonym of ['diffs', 'editions']) await runDetails($, synonym)
   expect(await diff.find({ key: 'voir' })).toBeDefined()
   expect(await runDetails($, 'Commandes')).toEqual({ text: 'Sorties de commandes dépliées.' })
@@ -408,9 +411,9 @@ test('replier: diffs, /details shell ne change rien et /details bascule les diff
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'rendu du moteur' }))
   const diff = await mountDiff($)
   expect(await runDetails($, 'shell')).toEqual({ text: 'Les sorties de commandes ne sont pas repliées (option replier : diffs).' })
-  expect(await runDetails($, '')).toEqual({ text: 'Diffs et sorties dépliés.' })
+  expect(await runDetails($, '')).toEqual({ text: 'Diffs dépliés.' })
   expect(await diff.find({ key: 'voir' })).toBeUndefined()
-  expect(await runDetails($, '')).toEqual({ text: 'Diffs et sorties repliés.' })
+  expect(await runDetails($, '')).toEqual({ text: 'Diffs repliés.' })
   expect(await diff.find({ key: 'voir' })).toBeDefined()
 })
 
