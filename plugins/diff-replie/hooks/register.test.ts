@@ -28,7 +28,7 @@ test('hors plein écran, une indication remplace le bouton et /details déplie t
   })
   expect(await ui.find({ key: 'voir' })).toBeUndefined()
   expect(await ui.find({ text: '/details pour déplier' })).toBeDefined()
-  await $.command.run({ command: 'details', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
+  await $.command.run({ command: 'details', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } })
   expect(await ui.find({ text: 'diff du moteur' })).toBeDefined()
 })
 
