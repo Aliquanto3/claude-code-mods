@@ -32,6 +32,16 @@ Dans l'application de bureau, où `/plugin` ne fonctionne pas : cliquer sur **+*
 
 ## diff-replie
 
+**Avant** (sans le mod : diffs et sortie de pytest affichés en entier) :
+
+![Avant : sans le mod, les diffs de panier.py et test_panier.py et la sortie complète de pytest remplissent la conversation](docs/img/avant.png)
+
+**Après** (avec le mod, même demande : deux lignes d'édition et une ligne de sortie repliée) :
+
+![Après : avec le mod, « 2 modifications de fichiers » puis « Sortie repliée : 2 lignes de sortie », avec les commandes /details et /diff pour déplier](docs/img/apres.png)
+
+_Captures prises sur Claude Code 2.1.353._
+
 Les éditions de fichiers et les commandes shell occupent beaucoup de place dans la conversation. Le mod les replie :
 
 - **Édition (Edit, Write)** : `⎿  Modifié epics.md (+42 −7)` au lieu du diff ; `Créé notes.md (40 lignes)` pour un nouveau fichier.
@@ -52,6 +62,20 @@ Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet 
 - les appels consécutifs du même type sont regroupés sur une ligne.
 
 Pour relire un diff replié, `/diff` vient du mod `diff` d'Anthropic ([source](https://github.com/anthropics/claude-code/tree/main/mods)) : volet à côté de la conversation en plein écran, boîte de dialogue en affichage normal. Les deux se complètent.
+
+### Ce que le mod touche
+
+Voici les points d'accroche de Claude Code qu'il utilise (`hooks:`) et les fonctions de Claude Code qu'il appelle (`calls:`), d'après un extrait de la sortie de `claude plugin validate plugins/diff-replie` :
+
+```
+hooks: session.start, session.end, command.run{command=details}, turn.start, turn.step, tool.call, ui.render{component=ToolGroup}, ui.render{component=ToolUse}, ui.render{component=ToolResult}
+calls: $.clock.after, $.command.register, $.ui.invalidate, $.ui.resolve
+spelled at $.command.register: details
+```
+
+La sortie complète note aussi deux points d'accroche bloquants sans `.catch` (`command.run{command=details}` et `tool.call`) et des types qui ne déclarent rien sur `$` ; ce sont des remarques, la validation passe (`✔ Validation passed`, y compris avec `--strict` en CI).
+
+Le mod n'écrit aucun fichier et ne fait aucun appel réseau : il ne change que l'affichage.
 
 ## Licence
 
