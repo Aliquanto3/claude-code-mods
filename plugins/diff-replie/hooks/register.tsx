@@ -23,7 +23,8 @@ function resetState() {
 }
 
 const COMMAND = 'details'
-const HINT = ' · /details pour déplier'
+// Une édition peut aussi se relire dans le volet `/diff` (mod d'Anthropic) : on le dit.
+const hintOf = (kind: Kind) => (kind === 'edit' ? ' · /details ou /diff pour voir' : ' · /details pour déplier')
 // Les boutons ne répondent qu'où la surface transmet les clics : terminal plein écran, desktop, IDE.
 const canPress = (e: { surface: string; viewport?: { isFullscreen?: boolean } }) =>
   e.surface !== 'terminal' || e.viewport?.isFullscreen === true
@@ -225,7 +226,7 @@ export const register: Register = on => {
             {'● '}
             {groupTitle(kind, ids.length)}
             {errors > 0 ? ` dont ${errors} en échec` : ''}
-            <Text dimColor> : {labels.join(' · ')}{canPress(e) ? ' ' : HINT}</Text>
+            <Text dimColor> : {labels.join(' · ')}{canPress(e) ? ' ' : hintOf(kind)}</Text>
           </Text>
           {canPress(e) ? <Button key="voir-groupe" label="Voir le détail" onPress={toggle} /> : null}
         </Box>
@@ -272,7 +273,7 @@ export const register: Register = on => {
         <Text dimColor>
           {'  ⎿  '}
           {summary}
-          {canPress(e) ? ' ' : HINT}
+          {canPress(e) ? ' ' : hintOf(kind)}
         </Text>
         {canPress(e) ? (
           <Button

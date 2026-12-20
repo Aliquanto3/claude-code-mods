@@ -27,9 +27,69 @@ test('hors plein écran, une indication remplace le bouton et /details déplie t
     props: { tool_use_id: 'toolu_9', tool: 'Edit', output: editOutput, isErrored: false },
   })
   expect(await ui.find({ key: 'voir' })).toBeUndefined()
-  expect(await ui.find({ text: '/details pour déplier' })).toBeDefined()
+  expect(await ui.find({ text: 'Modifié epics.md (+2 −1) · /details ou /diff pour voir' })).toBeDefined()
+  expect(await ui.find({ text: '/details pour déplier' })).toBeUndefined()
   await $.command.run({ command: 'details', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } })
   expect(await ui.find({ text: 'diff du moteur' })).toBeDefined()
+})
+
+test('hors plein écran, une commande shell garde « /details pour déplier »', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'terminal',
+    viewport: { columns: 120, rows: 40, isFullscreen: false },
+    component: 'ToolResult',
+    props: { tool_use_id: 'toolu_sh', tool: 'Bash', output: { stdout: 'a\nb', stderr: '', interrupted: false }, isErrored: false },
+  })
+  expect(await ui.find({ text: 'Sortie repliée : 2 lignes de sortie · /details pour déplier' })).toBeDefined()
+  expect(await ui.find({ text: '/details ou /diff pour voir' })).toBeUndefined()
+})
+
+test('hors plein écran, un groupe d\'éditions dit « /details ou /diff pour voir »', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
+  on('tool.call', () => ({ result: editOutput }))
+  for (const id of ['toolu_e1', 'toolu_e2']) await $.tool.call({ tool: 'Edit', tool_use_id: id, file_path: 'C:/depot/docs/epics.md', old_string: 'b', new_string: 'c' })
+  const leader = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'terminal',
+    viewport: { columns: 120, rows: 40, isFullscreen: false },
+    component: 'ToolUse',
+    props: { tool_use_id: 'toolu_e1', tool: 'Edit', input: { file_path: 'C:/depot/docs/epics.md' }, isRunning: false, isErrored: false, isInterrupted: false },
+  })
+  expect(await leader.find({ text: '2 modifications de fichiers' })).toBeDefined()
+  expect(await leader.find({ text: '/details ou /diff pour voir' })).toBeDefined()
+  expect(await leader.find({ text: '/details pour déplier' })).toBeUndefined()
+})
+
+test('hors plein écran, un groupe de commandes garde « /details pour déplier »', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
+  on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
+  for (const id of ['toolu_g1', 'toolu_g2']) await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}` })
+  const leader = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'terminal',
+    viewport: { columns: 120, rows: 40, isFullscreen: false },
+    component: 'ToolUse',
+    props: { tool_use_id: 'toolu_g1', tool: 'Bash', input: { command: 'echo toolu_g1' }, isRunning: false, isErrored: false, isInterrupted: false },
+  })
+  expect(await leader.find({ text: '2 commandes shell' })).toBeDefined()
+  expect(await leader.find({ text: '/details pour déplier' })).toBeDefined()
+  expect(await leader.find({ text: '/details ou /diff pour voir' })).toBeUndefined()
+})
+
+test('en plein écran, aucun libellé de commande : le bouton remplace l\'indication', async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'diff du moteur' }))
+  const ui = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'terminal',
+    viewport,
+    component: 'ToolResult',
+    props: { tool_use_id: 'toolu_fs', tool: 'Edit', output: editOutput, isErrored: false },
+  })
+  expect(await ui.find({ key: 'voir' })).toBeDefined()
+  expect(await ui.find({ text: '/details ou /diff pour voir' })).toBeUndefined()
+  expect(await ui.find({ text: '/details pour déplier' })).toBeUndefined()
 })
 
 for (const surface of ['terminal', 'desktop'] as const) {

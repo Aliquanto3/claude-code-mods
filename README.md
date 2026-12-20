@@ -39,9 +39,19 @@ Les éditions de fichiers et les commandes shell occupent beaucoup de place dans
 - **Appels consécutifs du même type**, sans texte entre eux : une seule ligne, par exemple `● 3 commandes shell : Lister le dossier · Compter les lignes · Nettoyer`.
 - **Erreurs** : un appel en échec reste affiché en entier.
 - **`/details`** : déplie tout, puis replie tout au second appel.
-- **Plein écran** (`/tui fullscreen`) : les boutons « Voir le diff », « Voir la sortie » et « Voir le détail » déplient un appel ou un groupe d'un clic. En affichage normal, le terminal ne transmet pas les clics : la ligne dit `/details pour déplier`.
+- **Plein écran** (`/tui fullscreen`) : les boutons « Voir le diff », « Voir la sortie » et « Voir le détail » déplient un appel ou un groupe d'un clic. En affichage normal, le terminal ne transmet pas les clics : la ligne d'une édition dit `/details ou /diff pour voir`, celle d'une commande `/details pour déplier`.
 
 Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet de chaque appel. Les appels que Claude Code range déjà dans ses propres lignes repliées (lectures, recherches) ne sont pas touchés.
+
+### diff-replie ou `/focus` ?
+
+`/focus` (natif) n'affiche que la dernière demande, une ligne de résumé des appels d'outils et la réponse finale. Dans le terminal, il exige le plein écran et cache les messages intermédiaires de Claude. diff-replie apporte autre chose :
+
+- les messages de Claude restent visibles ;
+- l'affichage normal est gardé, sans plein écran ;
+- les appels consécutifs du même type sont regroupés sur une ligne.
+
+Pour relire un diff replié dans un volet, `/diff` vient du mod `diff` d'Anthropic ([source](https://github.com/anthropics/claude-code/tree/main/mods)) : les deux se complètent.
 
 ## Licence
 
