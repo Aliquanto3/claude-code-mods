@@ -1,5 +1,15 @@
 # Changelog — diff-replie
 
+## Non publié
+
+- Prérequis : Claude Code 2.1.287 ou plus récent. Les mods y sont actifs par défaut et
+  `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` est ignorée ; le README ne la mentionne plus.
+- CI : `claude plugin validate --strict` et `claude plugin test` tournent sur Claude Code 2.1.353,
+  sans la variable d'environnement.
+- Types alignés sur Claude Code 2.1.353 : garde de typage dans `detach` (aucun changement de
+  comportement) et entrées de test conformes (`origin`, `presentation`, `resume`, résultat d'outil).
+- Icône du mod (`.claude-plugin/icon.png`, 512 x 512).
+
 ## 1.0.1
 
 - Correction : le mod ne se chargeait plus sous Claude Code 2.1.280 (`atom`, `read`, `update`,
