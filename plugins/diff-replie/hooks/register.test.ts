@@ -28,7 +28,7 @@ test('hors plein écran, une indication remplace le bouton et /details déplie t
   })
   expect(await ui.find({ key: 'voir' })).toBeUndefined()
   expect(await ui.find({ text: '/details pour déplier' })).toBeDefined()
-  await $.command.run({ command: 'details', args: '' })
+  await $.command.run({ command: 'details', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
   expect(await ui.find({ text: 'diff du moteur' })).toBeDefined()
 })
 
@@ -77,7 +77,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
   test(`regroupe des commandes consécutives en une ligne (${surface})`, async ($, on) => {
     on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
-    on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false }, isError: false }))
+    on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
     for (const [id, description] of [['toolu_a', 'Lister'], ['toolu_b', 'Compter'], ['toolu_c', 'Nettoyer']]) {
       await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}`, description })
     }
@@ -103,7 +103,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
   test(`un appel replié par Claude Code sort du groupe, le suivant le mène (${surface})`, async ($, on) => {
     const clock = mock.clock(on)
     on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
-    on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false }, isError: false }))
+    on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
     for (const [id, description] of [['toolu_x', 'Compter'], ['toolu_y', 'Lister'], ['toolu_z', 'Dater']]) {
       await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}`, description })
     }
@@ -130,11 +130,11 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
 test('une nouvelle session repart repliée et sans groupes (/clear, /resume)', async ($, on) => {
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
-  on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false }, isError: false }))
+  on('tool.call', () => ({ result: { stdout: 'ok', stderr: '', interrupted: false } }))
   on('session.end', ($, e) => ({ sessionId: e.sessionId }))
   for (const id of ['toolu_s1', 'toolu_s2']) await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}` })
-  await $.command.run({ command: 'details', args: '' })
-  await $.session.end({ reason: 'clear', sessionId: 'ancienne', resume: false })
+  await $.command.run({ command: 'details', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
+  await $.session.end({ reason: 'clear', sessionId: 'ancienne', resume: { id: 'nouvelle' } })
   const result = await $.ui.mount({
     plugin: 'diff-replie',
     surface: 'desktop',

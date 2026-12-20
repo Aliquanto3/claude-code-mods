@@ -86,7 +86,7 @@ const groupOf = (id: string) => {
 function detach(gone: string[]): Record<string, string | null> {
   const moved: Record<string, string | null> = {}
   const goneIds = new Set(gone)
-  for (const leader of new Set(gone.map(id => leaderOf[id]).filter(Boolean))) {
+  for (const leader of new Set(gone.map(id => leaderOf[id]).filter((l): l is string => l !== undefined))) {
     const members = (runs[leader] ?? []).filter(x => !goneIds.has(x))
     delete runs[leader]
     const newLeader = members[0] ?? null
