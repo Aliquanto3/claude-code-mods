@@ -60,9 +60,15 @@ Une option, désactivée par défaut : garder visibles les dernières lignes de 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
 | `finSortie` | booléen | `false` | Affiche sous `⎿  Sortie repliée : …` les dernières lignes non vides de la sortie (de l'erreur si la sortie est vide), en texte atténué, coupées à 160 caractères. Pour un groupe de commandes : la fin de la dernière commande. |
-| `finSortieLignes` | nombre, de 1 à 5 | `3` | Nombre de lignes affichées. |
+| `finSortieLignes` | nombre, de 1 à 5 | `3` | Nombre de lignes affichées. Une autre valeur est ramenée dans ces bornes (0 donne 1, 9 donne 5, une valeur non numérique donne 3). |
 
-Réglage : `/plugin`, ouvrir diff-replie et modifier les champs (le menu de configuration recharge le mod), ou installer le mod, qui propose l'écran de réglage. En ligne de commande, `pluginConfigs` de `settings.json` :
+Réglage : `/plugin`, ouvrir diff-replie et modifier les champs, ou installer le mod, qui propose l'écran de réglage. En ligne de commande, `claude plugin configure diff-replie@claude-code-mods` montre les options et celles qui ne sont pas réglées ; `--values-stdin` en enregistre (objet JSON de chaînes sur une ligne) :
+
+```sh
+echo '{"finSortie": "true", "finSortieLignes": "3"}' | claude plugin configure diff-replie@claude-code-mods --values-stdin
+```
+
+Ou directement dans `pluginConfigs` de `settings.json` :
 
 ```json
 { "pluginConfigs": { "diff-replie@claude-code-mods": { "options": { "finSortie": true, "finSortieLignes": 3 } } } }

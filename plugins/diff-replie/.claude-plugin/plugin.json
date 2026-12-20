@@ -19,9 +19,7 @@
       "type": "number",
       "title": "Lignes de fin affichées",
       "description": "Nombre de lignes de fin de sortie affichées (de 1 à 5)",
-      "default": 3,
-      "min": 1,
-      "max": 5
+      "default": 3
     }
   }
 }

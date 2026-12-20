@@ -84,9 +84,14 @@ export const clampTail = (value: unknown) => {
 // Dernières lignes non vides de la sortie (stdout, sinon stderr), coupées à 160 caractères.
 export const tailLines = (output: ShellOutput, count: number) => {
   const nonEmpty = (text = '') => text.split('\n').map(l => l.trimEnd()).filter(l => l.trim() !== '')
+  // Coupe par point de code (Array.from) : une paire de substitution (emoji) n'est jamais cassée.
+  const cut = (l: string) => {
+    const chars = Array.from(l)
+    return chars.length > TAIL_WIDTH ? `${chars.slice(0, TAIL_WIDTH - 1).join('')}…` : l
+  }
   const lines = nonEmpty(output.stdout)
   const source = lines.length > 0 ? lines : nonEmpty(output.stderr)
-  return source.slice(-count).map(l => (l.length > TAIL_WIDTH ? `${l.slice(0, TAIL_WIDTH - 1)}…` : l))
+  return source.slice(-count).map(cut)
 }
 
 export const groupTitle = (kind: Kind, count: number) =>

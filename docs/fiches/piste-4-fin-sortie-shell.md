@@ -36,3 +36,13 @@ dernières lignes de la sortie.
 `plugins/diff-replie/.claude-plugin/plugin.json`, `hooks/register.tsx`, `hooks/register.test.ts`
 (options passées par `test(name, { options }, body)`), `README.md` (section Options, avec la
 commande de réglage), `CHANGELOG.md` (Non publié).
+
+## Revue
+
+### Passe 1 (2026-12-20, SHA revu 73dd273, CI absente : contrôle local validate --strict et plugin test sur 2.1.353)
+- Important · high · second avis 1 · corrigé : `min`/`max` du userConfig faisaient refuser `finSortieLignes: 9` par le moteur, qui ne chargeait plus le mod. Bornes retirées (`validate --strict` passe sans), `clampTail` garde [1, 5] ; tests par le moteur avec 9 (5 lignes) et 0 (1 ligne), qui échouent avec les anciennes bornes (vérifié).
+- Important · medium · second avis 2 · corrigé : README, valeur hors bornes ramenée (0 → 1, 9 → 5, non numérique → 3).
+- Nit · info · second avis 3 · corrigé : `claude plugin configure … [--values-stdin]` (vérifié sur 2.1.353) ajouté au README ; « le menu de configuration recharge le mod », non vérifié, retiré. Le chemin `/plugin` n'a pas pu être vérifié (version installée du mod sans options) : à vérifier à la main après publication.
+- Nit · low · second avis 4 · corrigé : coupe à 160 par point de code (`Array.from`), test emoji.
+- Nit · info · second avis 5 · corrigé : test de sortie CRLF (PowerShell).
+- Complexité : 0 constat (`tailLines` linéaire sur la sortie d'un appel, une fois par résultat).

@@ -246,9 +246,40 @@ test('finSortie: sortie vide, rien de plus', { options: { finSortie: true } }, a
   expect(await ui.find({ text: 'Sortie repliée : aucune sortie' })).toBeDefined()
 })
 
-test('finSortieLignes hors bornes: ramené dans [1, 5] (le moteur refuse déjà 9 dans le réglage)', () => {
-  expect([clampTail(9), clampTail(0), clampTail(3), clampTail(2.7), clampTail('x')]).toEqual([5, 1, 3, 2, 3])
-  expect(tailLines({ stdout: 'a1\na2\na3\na4\na5\na6\na7\n' }, clampTail(9))).toEqual(['a3', 'a4', 'a5', 'a6', 'a7'])
+const sevenLines = { stdout: 'a1\na2\na3\na4\na5\na6\na7\n', stderr: '', interrupted: false }
+
+test('finSortieLignes: 9 dans les réglages, le mod se charge et montre 5 lignes', { options: { finSortie: true, finSortieLignes: 9 } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_b9', tool: 'Bash', output: sevenLines })
+  expect(await ui.find({ text: 'Sortie repliée : 7 lignes de sortie' })).toBeDefined()
+  for (const t of ['a3', 'a4', 'a5', 'a6', 'a7']) expect(await ui.find({ text: t })).toBeDefined()
+  expect(await ui.find({ text: 'a2' })).toBeUndefined()
+})
+
+test('finSortieLignes: 0 dans les réglages, ramené à 1 ligne', { options: { finSortie: true, finSortieLignes: 0 } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_b0', tool: 'Bash', output: sevenLines })
+  expect(await ui.find({ text: 'a7' })).toBeDefined()
+  expect(await ui.find({ text: 'a6' })).toBeUndefined()
+})
+
+test('finSortieLignes: valeur non entière ou non numérique', () => {
+  expect([clampTail(2.7), clampTail('x'), clampTail(Number.NaN), clampTail(undefined)]).toEqual([2, 3, 3, 3])
+})
+
+test('finSortie: sortie en CRLF (PowerShell sous Windows), sans retour chariot résiduel', { options: { finSortie: true, finSortieLignes: 2 } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
+  const ui = await mountResult($, { tool_use_id: 'toolu_crlf', tool: 'PowerShell', output: { stdout: 'un\r\n\r\ndeux\r\ntrois\r\n', stderr: '', interrupted: false } })
+  expect(await ui.find({ text: 'deux' })).toBeDefined()
+  expect(await ui.find({ text: 'trois' })).toBeDefined()
+  expect(await ui.find({ text: 'un' })).toBeUndefined()
+  expect(tailLines({ stdout: 'un\r\n\r\ndeux\r\ntrois\r\n' }, 2)).toEqual(['deux', 'trois'])
+})
+
+test('finSortie: coupe à 160 caractères sans casser un emoji', () => {
+  const [line] = tailLines({ stdout: '😀'.repeat(200) }, 1)
+  expect(line).toEqual(`${'😀'.repeat(159)}…`)
+  expect(tailLines({ stdout: `${'a'.repeat(158)}😀😀` }, 1)).toEqual([`${'a'.repeat(158)}😀😀`])
 })
 
 test('finSortie: appel déplié, sortie complète sans lignes de fin en double', { options: { finSortie: true } }, async ($, on) => {
