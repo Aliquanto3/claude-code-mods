@@ -9,6 +9,13 @@
   "homepage": "https://github.com/Aliquanto3/claude-code-mods",
   "license": "Apache-2.0",
   "userConfig": {
+    "replier": {
+      "type": "string",
+      "title": "Ce que le mod replie",
+      "description": "tout : diffs et sorties de commandes ; diffs : seulement les diffs",
+      "options": ["tout", "diffs"],
+      "default": "tout"
+    },
     "finSortie": {
       "type": "boolean",
       "title": "Fin de sortie shell",

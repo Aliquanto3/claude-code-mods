@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- `/details edits` et `/details shell` : déplient ou replient seulement les diffs, ou seulement les sorties de commandes (`/details` seul : tout, comme avant). Argument inconnu : message d'aide, rien ne change.
+- Option `replier` (`tout` par défaut, ou `diffs`) : avec `diffs`, les commandes shell ne sont ni repliées ni regroupées. Une valeur hors liste vaut `tout`.
 - Option `finSortie` (désactivée par défaut) et `finSortieLignes` (1 à 5, défaut 3) : garde visibles les dernières lignes non vides de la sortie shell repliée (dernière commande d'un groupe). Sans réglage, affichage inchangé.
 - Doc : captures avant/après et section « Ce que le mod touche » (sortie de `claude plugin validate`) dans le README.
 - Prérequis : Claude Code 2.1.287 ou plus récent. Les mods y sont actifs par défaut et

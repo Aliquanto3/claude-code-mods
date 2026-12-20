@@ -10,16 +10,18 @@ let expanded: Expanded = []
 let runs: Runs = {}
 let leaderOf: LeaderOf = {}
 let summaries: Summaries = {}
-// Tout déplier d'un coup (commande /details) : le seul geste possible hors du plein écran,
-// où le terminal ne transmet pas les clics.
-let showAll = false
+// Déplier d'un coup les diffs ou les sorties de commandes (commande /details) : le seul geste possible
+// hors du plein écran, où le terminal ne transmet pas les clics.
+let showEdits = false
+let showShell = false
 
 function resetState() {
   expanded = []
   runs = {}
   leaderOf = {}
   summaries = {}
-  showAll = false
+  showEdits = false
+  showShell = false
 }
 
 const COMMAND = 'details'
@@ -32,6 +34,11 @@ const canPress = (e: { surface: string; viewport?: { isFullscreen?: boolean } })
 type Kind = 'edit' | 'shell'
 const kindOf = (tool: string): Kind | null =>
   tool === 'Edit' || tool === 'Write' ? 'edit' : tool === 'Bash' || tool === 'PowerShell' ? 'shell' : null
+const isShown = (kind: Kind) => (kind === 'edit' ? showEdits : showShell)
+
+// Arguments de /details : la casse et les espaces autour ne comptent pas.
+const EDIT_ARGS = ['edits', 'diffs', 'éditions', 'editions']
+const SHELL_ARGS = ['shell', 'commandes', 'sorties']
 
 type Patch = { lines: string[] }[]
 type EditOutput = { filePath?: string; structuredPatch?: Patch; type?: 'create' | 'update'; content?: string; staged?: boolean }
@@ -126,6 +133,8 @@ function detach(gone: string[]): Record<string, string | null> {
 export const register: Register = (on, options) => {
   // Option : garder visibles les dernières lignes de la sortie shell repliée (désactivée par défaut).
   const tailCount = options?.finSortie === true ? clampTail(options.finSortieLignes) : 0
+  // Option : `diffs` ne replie que les éditions ; toute autre valeur (y compris inconnue) replie tout.
+  const foldsShell = options?.replier !== 'diffs'
   // Suivi des appels consécutifs : même type, sans texte du modèle entre eux.
   let current: { leader: string; kind: Kind } | null = null
   let textSinceLastCall = false
@@ -140,7 +149,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     resetSession()
-    await $.command.register({ name: COMMAND, description: 'Déplie ou replie les diffs et les sorties de commandes' })
+    await $.command.register({ name: COMMAND, description: 'Déplie ou replie les diffs et les sorties de commandes (/details edits, /details shell)' })
     return next(e)
   })
 
@@ -149,11 +158,27 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: COMMAND }, $ => {
-    const isShown = !showAll
-    showAll = isShown
-    $.ui.invalidate('ui.render')
-    return { text: isShown ? 'Diffs et sorties dépliés.' : 'Diffs et sorties repliés.' }
+  on('command.run', { command: COMMAND }, ($, e) => {
+    const arg = (e.args ?? '').trim().toLowerCase()
+    if (arg === '') {
+      const open = !(showEdits && (showShell || !foldsShell))
+      showEdits = open
+      if (foldsShell) showShell = open
+      $.ui.invalidate('ui.render')
+      return { text: open ? 'Diffs et sorties dépliés.' : 'Diffs et sorties repliés.' }
+    }
+    if (EDIT_ARGS.includes(arg)) {
+      showEdits = !showEdits
+      $.ui.invalidate('ui.render')
+      return { text: showEdits ? 'Diffs dépliés.' : 'Diffs repliés.' }
+    }
+    if (SHELL_ARGS.includes(arg)) {
+      if (!foldsShell) return { text: 'Les sorties de commandes ne sont pas repliées (option replier : diffs).' }
+      showShell = !showShell
+      $.ui.invalidate('ui.render')
+      return { text: showShell ? 'Sorties de commandes dépliées.' : 'Sorties de commandes repliées.' }
+    }
+    return { text: `Argument inconnu : ${(e.args ?? '').trim()}. Utilisez /details, /details edits ou /details shell.` }
   })
 
   on('turn.start', ($, e, next) => {
@@ -172,7 +197,8 @@ export const register: Register = (on, options) => {
     const kind = kindOf(e.tool)
     const isSubagent = 'agentId' in e && Boolean(e.agentId)
     if (!id || isSubagent) return next(e)
-    if (!kind) {
+    // Option replier: diffs : une commande shell n'est ni suivie ni regroupée, et coupe une série d'éditions.
+    if (!kind || (kind === 'shell' && !foldsShell)) {
       current = null
       return next(e)
     }
@@ -222,7 +248,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     const kind = kindOf(e.props.tool)
-    if (!kind || showAll) return next(e)
+    if (!kind || (kind === 'shell' && !foldsShell) || isShown(kind)) return next(e)
     const id = e.props.tool_use_id
     const { leader, ids, isGrouped } = groupOf(id)
     const { Box, Button, Text } = $.ui.resolve(e)
@@ -281,7 +307,7 @@ export const register: Register = (on, options) => {
     const { tool, tool_use_id: id, isErrored } = e.props
     const kind = kindOf(tool)
     const output = e.props.output as (EditOutput & ShellOutput) | undefined
-    if (!kind || isErrored || !output || output.staged || showAll) return next(e)
+    if (!kind || (kind === 'shell' && !foldsShell) || isErrored || !output || output.staged || isShown(kind)) return next(e)
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const { leader, isGrouped } = groupOf(id)
