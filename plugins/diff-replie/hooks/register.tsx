@@ -28,14 +28,14 @@ const COMMAND = 'details'
 
 // Libellés affichés, par langue (option `langue`). Le français est la langue par défaut et celle de toute
 // valeur inconnue. Les pluriels passent par une fonction par langue.
-const pluralFr = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+const pluralS = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
 const LIBELLES = {
   fr: {
     hintEdit: ' · /details ou /diff pour voir',
     hintShell: ' · /details pour déplier',
     file: 'fichier',
     command: 'commande',
-    lines: (n: number) => pluralFr(n, 'ligne'),
+    lines: (n: number) => pluralS(n, 'ligne'),
     created: (name: string, lines: string) => `Créé ${name} (${lines})`,
     createdStats: (name: string, lines: string) => `${name} (créé, ${lines})`,
     edited: (stats: string) => `Modifié ${stats}`,
@@ -70,7 +70,7 @@ const LIBELLES = {
     hintShell: ' · /details to expand',
     file: 'file',
     command: 'command',
-    lines: (n: number) => pluralFr(n, 'line'),
+    lines: (n: number) => pluralS(n, 'line'),
     created: (name: string, lines: string) => `Created ${name} (${lines})`,
     createdStats: (name: string, lines: string) => `${name} (created, ${lines})`,
     edited: (stats: string) => `Edited ${stats}`,
@@ -103,8 +103,8 @@ const LIBELLES = {
 }
 type Labels = typeof LIBELLES.fr
 const labelsOf = (langue: unknown): Labels => (langue === 'en' ? LIBELLES.en : LIBELLES.fr)
-const hintOf = (kind: Kind, l: Labels) => (kind === 'edit' ? l.hintEdit : l.hintShell)
 // Une édition peut aussi se relire dans le volet `/diff` (mod d'Anthropic) : on le dit.
+const hintOf = (kind: Kind, l: Labels) => (kind === 'edit' ? l.hintEdit : l.hintShell)
 // Les boutons ne répondent qu'où la surface transmet les clics : terminal plein écran, desktop, IDE.
 const canPress = (e: { surface: string; viewport?: { isFullscreen?: boolean } }) =>
   e.surface !== 'terminal' || e.viewport?.isFullscreen === true

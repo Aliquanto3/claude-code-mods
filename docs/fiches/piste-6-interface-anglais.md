@@ -46,3 +46,19 @@ boutons (`Voir …`, `Masquer …`, `Replier les …`), description et réponses
 
 ## Aiguillage
 Un fichier source, contrat d'options étendu sans en changer un existant : `dev-story` (Sonnet) → `second-avis` → `reviewer`.
+
+## Revue
+
+### Passe 1 (2026-12-21, SHA revu b540073, CI absente)
+Base origin/main 6d978ea à jour, pas de rebase (la CI ne tourne que sur `main` et les PR : pas de run de branche). Contrôle rapide (validate --strict, plugin test : 50 tests) vert.
+- Nit · low · second avis 1 · corrigé : README, l'exemple `Edited … · /details or /diff to view` ne vaut que hors plein écran ; précisé (section Options et « In English » : bouton `View the diff` en plein écran, desktop et IDE).
+- Nit · low · second avis 2 · rejeté : exemples du corps du README en français ; conforme (français par défaut, règle du `CLAUDE.md`).
+- Nit · low · second avis 3 · rejeté : CHANGELOG daté 1.2.0 — 2026-12-21 gardé (décision de l'orchestrateur : release juste après fusion).
+- Nit · low · second avis 4 · corrigé : README `langue`, « hors liste compte comme `fr` » aligné sur `replier` (« vérifié avec le harnais de test de Claude Code, pas par `settings.json` »).
+- Important · low · second avis 5 · corrigé : aucun test anglais en plein écran (règle 3 de `REVIEW.md`) ; ajout d'un test terminal plein écran (pas d'aide, boutons `View the diff` / `Hide the diff`) et d'un test `langue: 1` (le mod se charge, libellés français).
+- Nit · low · second avis 6 · rejeté : `"EN"` ou `" en "` valent `fr` ; conforme à la fiche (même règle que `replier`, sans normalisation), et `claude plugin configure` ne propose que `fr`/`en`.
+- Nit · low · second avis 7 · corrigé : commentaire sur `/diff` remis au-dessus de `hintOf`.
+- Nit · low · développeur (`(failed)`) · corrigé : testable par le harnais (`tool.call` qui rend `isError`) ; test ajouté (`2 shell commands, 1 failed`, `toolu_f2 (failed)`), vérifié non vacant en le faussant.
+- Nit · low · développeur (description de `/details`, `(running)`) · reporté : relus, chaînes correctes (`l.description` à `session.start`, `${pending} (${l.running})`) ; le harnais n'expose ni la description enregistrée ni le rendu pendant l'appel. À vérifier : avec `langue: en`, `/help` montre `Expands or folds diffs…`, et une commande longue affiche `… (running)` dans son groupe.
+- Nit · low · relecteur · corrigé : `pluralFr` servait aussi l'anglais, renommé `pluralS` ; test « ligne de fin et libellés en cours » renommé (il ne vérifie pas `en cours`).
+- Complexité : 0 constat (dictionnaire fixe choisi à `register()`, aucun parcours ajouté par événement).

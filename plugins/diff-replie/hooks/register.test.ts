@@ -512,7 +512,7 @@ test('langue: en avec replier: diffs, message de /details shell', { options: { l
   expect(await runDetails($, '')).toEqual({ text: 'Diffs folded.' })
 })
 
-test('langue: en, ligne de fin et libellés en cours', { options: { langue: 'en', finSortie: true, finSortieLignes: 1 } }, async ($, on) => {
+test('langue: en, ligne de fin sous la sortie repliée', { options: { langue: 'en', finSortie: true, finSortieLignes: 1 } }, async ($, on) => {
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'sortie du moteur' }))
   const ui = await mountResult($, { tool_use_id: 'toolu_enf', tool: 'Bash', output: { stdout: 'a\nz', stderr: '', interrupted: false } })
   expect(await ui.find({ text: 'Output folded: 2 lines of output' })).toBeDefined()
@@ -524,4 +524,35 @@ test('langue: valeur hors liste, le mod se charge et affiche en français', { op
   const ui = await mountTerminal($, { tool_use_id: 'toolu_de', tool: 'Edit', output: editOutputEn })
   expect(await ui.find({ text: 'Modifié panier.py (+3 −1) · /details ou /diff pour voir' })).toBeDefined()
   expect(await runDetails($, 'edits')).toEqual({ text: 'Diffs dépliés.' })
+})
+
+test('langue: en, plein écran : boutons à la place de l\'aide', en, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'diff du moteur' }))
+  const ui = await $.ui.mount({
+    plugin: 'diff-replie',
+    surface: 'terminal',
+    viewport,
+    component: 'ToolResult',
+    props: { tool_use_id: 'toolu_enfs', tool: 'Edit', output: editOutputEn, isErrored: false },
+  })
+  expect(await ui.find({ text: 'Edited panier.py (+3 −1)' })).toBeDefined()
+  expect(await ui.find({ text: '/details or /diff to view' })).toBeUndefined()
+  expect((await ui.find({ key: 'voir' }))?.text).toContain('View the diff')
+  await ui.press({ key: 'voir' })
+  expect((await ui.find({ key: 'masquer' }))?.text).toContain('Hide the diff')
+})
+
+test('langue: en, un appel en échec dans un groupe', en, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'ligne du moteur' }))
+  on('tool.call', (_$, e) => (e.tool_use_id === 'toolu_f2' ? { isError: true, result: 'boom' } : { result: { stdout: 'ok', stderr: '', interrupted: false } }))
+  for (const id of ['toolu_f1', 'toolu_f2']) await $.tool.call({ tool: 'Bash', tool_use_id: id, command: `echo ${id}`, description: id })
+  const leader = await mountTerminal($, { tool_use_id: 'toolu_f1', tool: 'Bash', input: { command: 'echo toolu_f1' }, isRunning: false, isInterrupted: false }, 'ToolUse')
+  expect(await leader.find({ text: '2 shell commands, 1 failed' })).toBeDefined()
+  expect(await leader.find({ text: 'toolu_f2 (failed)' })).toBeDefined()
+})
+
+test('langue: valeur non chaîne, le mod se charge et affiche en français', { options: { langue: 1 } }, async ($, on) => {
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: 'diff du moteur' }))
+  const ui = await mountTerminal($, { tool_use_id: 'toolu_n1', tool: 'Edit', output: editOutputEn })
+  expect(await ui.find({ text: 'Modifié panier.py (+3 −1) · /details ou /diff pour voir' })).toBeDefined()
 })
