@@ -1,5 +1,10 @@
 # Changelog — diff-replie
 
+## 1.2.0 — 2026-12-21
+
+### Nouveautés
+- Option `langue` (`fr` par défaut, ou `en`) : choisit la langue de tous les libellés du mod (lignes repliées, aide `/details`, titres de groupe, boutons, messages de `/details`). Une valeur inconnue vaut `fr`. Sans réglage, affichage identique à 1.1.0. Le nom de la commande, ses arguments (français et anglais, dans les deux langues) et les autres options ne changent pas.
+
 ## 1.1.0 — 2026-12-20
 
 ### Nouveautés

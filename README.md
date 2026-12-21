@@ -55,13 +55,14 @@ Le mod ne change que l'affichage : Claude reçoit toujours le résultat complet 
 
 ### Options
 
-Trois options. `replier` choisit ce que le mod replie ; `finSortie` et `finSortieLignes`, désactivées par défaut, gardent visibles les dernières lignes de la sortie d'une commande repliée, pour lire le verdict (résultat des tests, total) sans tout déplier.
+Quatre options. `langue` choisit la langue des libellés (français par défaut, ou anglais) ; `replier` choisit ce que le mod replie ; `finSortie` et `finSortieLignes`, désactivées par défaut, gardent visibles les dernières lignes de la sortie d'une commande repliée, pour lire le verdict (résultat des tests, total) sans tout déplier.
 
 | Champ | Type | Défaut | Rôle |
 |---|---|---|---|
 | `replier` | `tout` ou `diffs` | `tout` | `tout` replie les diffs et les sorties de commandes. `diffs` ne replie que les diffs : les commandes shell ne sont ni repliées ni regroupées, leur affichage est celui de Claude Code sans le mod, et `finSortie` n'a alors pas d'effet ; `/details shell` répond `Les sorties de commandes ne sont pas repliées (option replier : diffs).` sans rien changer. Une valeur hors de cette liste compte comme `tout` (vérifié avec le harnais de test de Claude Code, pas par `settings.json`). Avec `diffs`, `/details` seul répond `Diffs dépliés.` / `Diffs repliés.` |
 | `finSortie` | booléen | `false` | Affiche sous `⎿  Sortie repliée : …` les dernières lignes non vides de la sortie (de l'erreur si la sortie est vide), en texte atténué, coupées à 160 caractères. Pour un groupe de commandes : la fin de la dernière commande. |
 | `finSortieLignes` | nombre, de 1 à 5 | `3` | Nombre de lignes affichées. Un nombre hors bornes est ramené dans ces bornes (0 ou moins donne 1, 9 donne 5, 2.5 donne 2). Une valeur non numérique est refusée par Claude Code : à l'enregistrement par `claude plugin configure`, et au chargement si elle est écrite à la main dans `settings.json` (le mod ne se charge alors pas). |
+| `langue` | `fr` ou `en` | `fr` | Langue de tous les libellés du mod : lignes repliées, aide `/details ou /diff pour voir`, titres de groupe, boutons, messages de `/details`. Avec `en` : `Edited panier.py (+3 −1) · /details or /diff to view`, `Output folded: 12 lines of output · /details to expand`, `3 shell commands`. Le nom `/details` et ses arguments ne changent pas (`edits`, `shell`, et les alias français, acceptés dans les deux langues). Une valeur hors de cette liste compte comme `fr`. |
 
 Réglage : dans Claude Code, `/plugin configure diff-replie@claude-code-mods` (commande indiquée par `claude plugin install`). En ligne de commande, `claude plugin configure diff-replie@claude-code-mods` montre les options et celles qui ne sont pas réglées ; `--values-stdin` en enregistre (objet JSON de chaînes sur une ligne, converties selon le type de l'option ; redémarrer Claude Code pour l'appliquer) :
 
@@ -74,6 +75,16 @@ Ou directement dans `pluginConfigs` de `settings.json`, avec des valeurs typées
 ```json
 { "pluginConfigs": { "diff-replie@claude-code-mods": { "options": { "finSortie": true, "finSortieLignes": 3 } } } }
 ```
+
+### In English
+
+diff-replie folds Edit and Write diffs and shell command output into one line, groups consecutive calls of the same kind, and lets you expand everything with `/details` (`/details edits` or `/details shell` for one kind only). It only changes the display: Claude still receives the full result of every call. Labels are in French by default; set the `langue` option to `en` for English labels:
+
+```json
+{ "pluginConfigs": { "diff-replie@claude-code-mods": { "options": { "langue": "en" } } } }
+```
+
+Install it as described in the "Installer" section above, then run `/plugin configure diff-replie@claude-code-mods`. Folded lines then read `Edited panier.py (+3 −1) · /details or /diff to view`. The `/details` command and its arguments are the same in both languages.
 
 ### diff-replie ou `/focus` ?
 

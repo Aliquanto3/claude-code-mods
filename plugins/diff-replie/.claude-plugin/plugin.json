@@ -1,6 +1,6 @@
 {
   "name": "diff-replie",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Replie les diffs d'Edit et Write et la sortie des commandes shell en une ligne, regroupe les appels consécutifs du même type, et /details déplie tout",
   "author": {
     "name": "Aliquanto3",
@@ -27,6 +27,13 @@
       "title": "Lignes de fin affichées",
       "description": "Nombre de lignes de fin de sortie affichées (de 1 à 5)",
       "default": 3
+    },
+    "langue": {
+      "type": "string",
+      "title": "Langue des libellés / Labels language",
+      "description": "fr : français ; en : English",
+      "options": ["fr", "en"],
+      "default": "fr"
     }
   }
 }

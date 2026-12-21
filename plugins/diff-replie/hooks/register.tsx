@@ -25,8 +25,86 @@ function resetState() {
 }
 
 const COMMAND = 'details'
+
+// Libellés affichés, par langue (option `langue`). Le français est la langue par défaut et celle de toute
+// valeur inconnue. Les pluriels passent par une fonction par langue.
+const pluralFr = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+const LIBELLES = {
+  fr: {
+    hintEdit: ' · /details ou /diff pour voir',
+    hintShell: ' · /details pour déplier',
+    file: 'fichier',
+    command: 'commande',
+    lines: (n: number) => pluralFr(n, 'ligne'),
+    created: (name: string, lines: string) => `Créé ${name} (${lines})`,
+    createdStats: (name: string, lines: string) => `${name} (créé, ${lines})`,
+    edited: (stats: string) => `Modifié ${stats}`,
+    noOutput: 'aucune sortie',
+    outputLines: (lines: string) => `${lines} de sortie`,
+    errorLines: (lines: string) => `${lines} d'erreur`,
+    interrupted: 'interrompue',
+    folded: (parts: string) => `Sortie repliée : ${parts}`,
+    shellGroup: (n: number) => `${n} commandes shell`,
+    editGroup: (n: number) => `${n} modifications de fichiers`,
+    failedCount: (n: number) => ` dont ${n} en échec`,
+    running: 'en cours',
+    failed: 'échec',
+    foldGroup: (title: string) => `Replier les ${title}`,
+    viewGroup: 'Voir le détail',
+    nounEdit: 'le diff',
+    nounShell: 'la sortie',
+    hide: (noun: string) => `Masquer ${noun}`,
+    view: (noun: string) => `Voir ${noun}`,
+    description: 'Déplie ou replie les diffs et les sorties de commandes (/details edits, /details shell)',
+    diffsOpen: 'Diffs dépliés.',
+    diffsClosed: 'Diffs repliés.',
+    allOpen: 'Diffs et sorties dépliés.',
+    allClosed: 'Diffs et sorties repliés.',
+    shellNotFolded: 'Les sorties de commandes ne sont pas repliées (option replier : diffs).',
+    shellOpen: 'Sorties de commandes dépliées.',
+    shellClosed: 'Sorties de commandes repliées.',
+    unknownArg: (arg: string) => `Argument inconnu : ${arg}. Utilisez /details, /details edits ou /details shell.`,
+  },
+  en: {
+    hintEdit: ' · /details or /diff to view',
+    hintShell: ' · /details to expand',
+    file: 'file',
+    command: 'command',
+    lines: (n: number) => pluralFr(n, 'line'),
+    created: (name: string, lines: string) => `Created ${name} (${lines})`,
+    createdStats: (name: string, lines: string) => `${name} (created, ${lines})`,
+    edited: (stats: string) => `Edited ${stats}`,
+    noOutput: 'no output',
+    outputLines: (lines: string) => `${lines} of output`,
+    errorLines: (lines: string) => `${lines} of error`,
+    interrupted: 'interrupted',
+    folded: (parts: string) => `Output folded: ${parts}`,
+    shellGroup: (n: number) => `${n} shell commands`,
+    editGroup: (n: number) => `${n} file changes`,
+    failedCount: (n: number) => `, ${n} failed`,
+    running: 'running',
+    failed: 'failed',
+    foldGroup: (title: string) => `Fold the ${title}`,
+    viewGroup: 'View details',
+    nounEdit: 'the diff',
+    nounShell: 'the output',
+    hide: (noun: string) => `Hide ${noun}`,
+    view: (noun: string) => `View ${noun}`,
+    description: 'Expands or folds diffs and command outputs (/details edits, /details shell)',
+    diffsOpen: 'Diffs expanded.',
+    diffsClosed: 'Diffs folded.',
+    allOpen: 'Diffs and outputs expanded.',
+    allClosed: 'Diffs and outputs folded.',
+    shellNotFolded: 'Command outputs are not folded (option replier: diffs).',
+    shellOpen: 'Command outputs expanded.',
+    shellClosed: 'Command outputs folded.',
+    unknownArg: (arg: string) => `Unknown argument: ${arg}. Use /details, /details edits or /details shell.`,
+  },
+}
+type Labels = typeof LIBELLES.fr
+const labelsOf = (langue: unknown): Labels => (langue === 'en' ? LIBELLES.en : LIBELLES.fr)
+const hintOf = (kind: Kind, l: Labels) => (kind === 'edit' ? l.hintEdit : l.hintShell)
 // Une édition peut aussi se relire dans le volet `/diff` (mod d'Anthropic) : on le dit.
-const hintOf = (kind: Kind) => (kind === 'edit' ? ' · /details ou /diff pour voir' : ' · /details pour déplier')
 // Les boutons ne répondent qu'où la surface transmet les clics : terminal plein écran, desktop, IDE.
 const canPress = (e: { surface: string; viewport?: { isFullscreen?: boolean } }) =>
   e.surface !== 'terminal' || e.viewport?.isFullscreen === true
@@ -47,13 +125,12 @@ type ShellInput = { command?: string; description?: string }
 
 const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path
 const lineCount = (text = '') => (text.trim() === '' ? 0 : text.trimEnd().split('\n').length)
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
 
 const isCreate = (tool: string, output: EditOutput) => tool === 'Write' && output.type === 'create'
 
-export const editStats = (tool: string, output: EditOutput) => {
-  const name = baseName(output.filePath ?? 'fichier')
-  if (isCreate(tool, output)) return `${name} (créé, ${plural(lineCount(output.content), 'ligne')})`
+export const editStats = (tool: string, output: EditOutput, l: Labels = LIBELLES.fr) => {
+  const name = baseName(output.filePath ?? l.file)
+  if (isCreate(tool, output)) return l.createdStats(name, l.lines(lineCount(output.content)))
   let added = 0
   let removed = 0
   for (const hunk of output.structuredPatch ?? []) {
@@ -65,18 +142,18 @@ export const editStats = (tool: string, output: EditOutput) => {
   return `${name} (+${added} −${removed})`
 }
 
-export const summarizeEdit = (tool: string, output: EditOutput) =>
+export const summarizeEdit = (tool: string, output: EditOutput, l: Labels = LIBELLES.fr) =>
   isCreate(tool, output)
-    ? `Créé ${baseName(output.filePath ?? 'fichier')} (${plural(lineCount(output.content), 'ligne')})`
-    : `Modifié ${editStats(tool, output)}`
+    ? l.created(baseName(output.filePath ?? l.file), l.lines(lineCount(output.content)))
+    : l.edited(editStats(tool, output, l))
 
-export const summarizeShell = (output: ShellOutput) => {
+export const summarizeShell = (output: ShellOutput, l: Labels = LIBELLES.fr) => {
   const out = lineCount(output.stdout)
   const err = lineCount(output.stderr)
-  const parts = [out === 0 ? 'aucune sortie' : `${plural(out, 'ligne')} de sortie`]
-  if (err > 0) parts.push(`${plural(err, 'ligne')} d'erreur`)
-  if (output.interrupted) parts.push('interrompue')
-  return `Sortie repliée : ${parts.join(', ')}`
+  const parts = [out === 0 ? l.noOutput : l.outputLines(l.lines(out))]
+  if (err > 0) parts.push(l.errorLines(l.lines(err)))
+  if (output.interrupted) parts.push(l.interrupted)
+  return l.folded(parts.join(', '))
 }
 
 const TAIL_MAX = 5
@@ -101,8 +178,7 @@ export const tailLines = (output: ShellOutput, count: number) => {
   return source.slice(-count).map(cut)
 }
 
-export const groupTitle = (kind: Kind, count: number) =>
-  kind === 'shell' ? `${count} commandes shell` : `${count} modifications de fichiers`
+export const groupTitle = (kind: Kind, count: number, l: Labels = LIBELLES.fr) => (kind === 'shell' ? l.shellGroup(count) : l.editGroup(count))
 
 const groupOf = (id: string) => {
   const leader = leaderOf[id]
@@ -131,6 +207,8 @@ function detach(gone: string[]): Record<string, string | null> {
 }
 
 export const register: Register = (on, options) => {
+  // Option : langue des libellés (`fr` par défaut ; toute autre valeur, inconnue comprise, vaut `fr`).
+  const l = labelsOf(options?.langue)
   // Option : garder visibles les dernières lignes de la sortie shell repliée (désactivée par défaut).
   const tailCount = options?.finSortie === true ? clampTail(options.finSortieLignes) : 0
   // Option : `diffs` ne replie que les éditions ; toute autre valeur (y compris inconnue) replie tout.
@@ -149,7 +227,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     resetSession()
-    await $.command.register({ name: COMMAND, description: 'Déplie ou replie les diffs et les sorties de commandes (/details edits, /details shell)' })
+    await $.command.register({ name: COMMAND, description: l.description })
     return next(e)
   })
 
@@ -165,21 +243,21 @@ export const register: Register = (on, options) => {
       showEdits = open
       if (foldsShell) showShell = open
       $.ui.invalidate('ui.render')
-      if (!foldsShell) return { text: open ? 'Diffs dépliés.' : 'Diffs repliés.' }
-      return { text: open ? 'Diffs et sorties dépliés.' : 'Diffs et sorties repliés.' }
+      if (!foldsShell) return { text: open ? l.diffsOpen : l.diffsClosed }
+      return { text: open ? l.allOpen : l.allClosed }
     }
     if (EDIT_ARGS.includes(arg)) {
       showEdits = !showEdits
       $.ui.invalidate('ui.render')
-      return { text: showEdits ? 'Diffs dépliés.' : 'Diffs repliés.' }
+      return { text: showEdits ? l.diffsOpen : l.diffsClosed }
     }
     if (SHELL_ARGS.includes(arg)) {
-      if (!foldsShell) return { text: 'Les sorties de commandes ne sont pas repliées (option replier : diffs).' }
+      if (!foldsShell) return { text: l.shellNotFolded }
       showShell = !showShell
       $.ui.invalidate('ui.render')
-      return { text: showShell ? 'Sorties de commandes dépliées.' : 'Sorties de commandes repliées.' }
+      return { text: showShell ? l.shellOpen : l.shellClosed }
     }
-    return { text: `Argument inconnu : ${(e.args ?? '').trim()}. Utilisez /details, /details edits ou /details shell.` }
+    return { text: l.unknownArg((e.args ?? '').trim()) }
   })
 
   on('turn.start', ($, e, next) => {
@@ -209,20 +287,20 @@ export const register: Register = (on, options) => {
     const leader = current.leader
     // Les arguments de l'appel sont à plat sur l'événement (e.command, e.file_path).
     const input = e as unknown as ShellInput & { file_path?: string }
-    const pending = kind === 'shell' ? (input.description ?? input.command ?? 'commande') : baseName(input.file_path ?? 'fichier')
+    const pending = kind === 'shell' ? (input.description ?? input.command ?? l.command) : baseName(input.file_path ?? l.file)
 
     leaderOf[id] = leader
     ;(runs[leader] ??= []).push(id)
-    summaries[id] = { label: `${pending} (en cours)`, isError: false }
+    summaries[id] = { label: `${pending} (${l.running})`, isError: false }
     // La ligne de tête du groupe affiche ce nouvel appel : la redessiner.
     $.ui.invalidate('ui.render')
 
     const answer = await next(e)
     const isError = Boolean((answer as { isError?: boolean }).isError)
     const output = (answer as { result?: unknown }).result as EditOutput | undefined
-    const label = kind === 'edit' && output && !isError ? editStats(e.tool, output) : pending
+    const label = kind === 'edit' && output && !isError ? editStats(e.tool, output, l) : pending
     const tail = kind === 'shell' && tailCount > 0 && output && !isError ? tailLines(output as ShellOutput, tailCount) : undefined
-    summaries[id] = { label: isError ? `${label} (échec)` : label, isError, ...(tail && tail.length > 0 ? { tail } : {}) }
+    summaries[id] = { label: isError ? `${label} (${l.failed})` : label, isError, ...(tail && tail.length > 0 ? { tail } : {}) }
     $.ui.invalidate('ui.render')
     return answer
   })
@@ -265,7 +343,7 @@ export const register: Register = (on, options) => {
         const engineTree = await next(e)
         return (
           <Box flexDirection="column">
-            <Button key="replier-groupe" label={`Replier les ${groupTitle(kind, ids.length)}`} onPress={toggle} />
+            <Button key="replier-groupe" label={l.foldGroup(groupTitle(kind, ids.length, l))} onPress={toggle} />
             {engineTree ?? null}
           </Box>
         )
@@ -277,21 +355,21 @@ export const register: Register = (on, options) => {
         <Box marginTop={1}>
           <Text>
             {'● '}
-            {groupTitle(kind, ids.length)}
-            {errors > 0 ? ` dont ${errors} en échec` : ''}
-            <Text dimColor> : {labels.join(' · ')}{canPress(e) ? ' ' : hintOf(kind)}</Text>
+            {groupTitle(kind, ids.length, l)}
+            {errors > 0 ? l.failedCount(errors) : ''}
+            <Text dimColor> : {labels.join(' · ')}{canPress(e) ? ' ' : hintOf(kind, l)}</Text>
           </Text>
-          {canPress(e) ? <Button key="voir-groupe" label="Voir le détail" onPress={toggle} /> : null}
+          {canPress(e) ? <Button key="voir-groupe" label={l.viewGroup} onPress={toggle} /> : null}
         </Box>
       )
       if (tail.length === 0) return line
       return (
         <Box flexDirection="column">
           {line}
-          {tail.map((l, i) => (
+          {tail.map((row, i) => (
             <Text key={`fin-${i}`} dimColor>
               {'  '}
-              {l}
+              {row}
             </Text>
           ))}
         </Box>
@@ -314,7 +392,7 @@ export const register: Register = (on, options) => {
     const { leader, isGrouped } = groupOf(id)
     if (isGrouped && leader) return expanded.includes(leader) ? next(e) : <Box />
 
-    const noun = kind === 'edit' ? 'le diff' : 'la sortie'
+    const noun = kind === 'edit' ? l.nounEdit : l.nounShell
     if (expanded.includes(id)) {
       const engineTree = await next(e)
       return (
@@ -322,7 +400,7 @@ export const register: Register = (on, options) => {
           {engineTree ?? null}
           <Button
             key="masquer"
-            label={`Masquer ${noun}`}
+            label={l.hide(noun)}
             onPress={() => {
               expanded = expanded.filter(x => x !== id)
               $.ui.invalidate('ui.render')
@@ -332,19 +410,19 @@ export const register: Register = (on, options) => {
       )
     }
 
-    const summary = kind === 'edit' ? summarizeEdit(tool, output) : summarizeShell(output)
+    const summary = kind === 'edit' ? summarizeEdit(tool, output, l) : summarizeShell(output, l)
     const tail = kind === 'shell' && tailCount > 0 ? tailLines(output, tailCount) : []
     const line = (
       <Box>
         <Text dimColor>
           {'  ⎿  '}
           {summary}
-          {canPress(e) ? ' ' : hintOf(kind)}
+          {canPress(e) ? ' ' : hintOf(kind, l)}
         </Text>
         {canPress(e) ? (
           <Button
             key="voir"
-            label={`Voir ${noun}`}
+            label={l.view(noun)}
             onPress={() => {
               expanded = [...expanded, id]
               $.ui.invalidate('ui.render')
@@ -357,10 +435,10 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="column">
         {line}
-        {tail.map((l, i) => (
+        {tail.map((row, i) => (
           <Text key={`fin-${i}`} dimColor>
             {'     '}
-            {l}
+            {row}
           </Text>
         ))}
       </Box>
